@@ -87,22 +87,22 @@ export default function DemoPage({ data }) {
           </div>
         )}
 
-        {gallery.length > 0 && (
-          <section className="demo-page__section">
-            <div ref={gridRef} className="demo-gallery">
-              {gallery.map((item) => (
-                <GalleryItem key={item._key} item={item} />
-              ))}
-            </div>
-          </section>
-        )}
-
         {notes.length > 0 && (
           <section className="demo-page__section">
             <h2>{data.notesTitle}</h2>
             <div className="demo-notes">
               {notes.map((note) => (
                 <NoteCard key={note._id} note={note} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {gallery.length > 0 && (
+          <section className="demo-page__section">
+            <div ref={gridRef} className="demo-gallery">
+              {gallery.map((item) => (
+                <GalleryItem key={item._key} item={item} />
               ))}
             </div>
           </section>
