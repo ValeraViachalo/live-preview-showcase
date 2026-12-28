@@ -1,0 +1,47 @@
+// -----------------------------------------------------------------------------
+// Abstracts only (variables, mixins, functions) — NO concrete CSS rules here.
+// Auto-injected into every .scss file via sassOptions.additionalData in
+// next.config.mjs, so components can use EM() / mq() / $c-* without imports.
+// -----------------------------------------------------------------------------
+
+$c-white: #fff;
+$c-black: #000;
+$g-70: #9f9f9f;
+
+/* -- Media Query Breakpoints -- */
+$mobile: 766;
+$tablet: 1024;
+$desktop: 1440;
+
+@mixin mq($size: $mobile, $type: "max", $size-next: null) {
+  @if ($type == "max") {
+    @media (max-width: #{$size}px) {
+      @content;
+    }
+  }
+
+  @if ($type == "min") {
+    @media (min-width: #{$size}px) {
+      @content;
+    }
+  }
+
+  @if ($type == "min-max") {
+    @media screen and (min-width: #{$size}px) and (max-width: #{$size-next}px) {
+      @content;
+    }
+  }
+}
+
+// Design px → em, relative to the fluid base font size (see global.scss).
+@function EM($px) {
+  @return calc($px / var(--size-unit) * 1em);
+}
+
+@mixin hover {
+  @media (hover: hover) {
+    &:hover {
+      @content;
+    }
+  }
+}
