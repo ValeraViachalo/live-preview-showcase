@@ -3,32 +3,33 @@
 // entry point.
 import {LaunchIcon} from '@sanity/icons/Launch'
 
-// Fixed front-end routes for the demo's documents. In a bigger project this
-// map mirrors `resolve.locations` in sanity.config.js (and slug-based types
-// resolve their path from the document instead).
+// Document type → path on the site; null while the document has no address.
+// Mirrors `locations` in presentation.js.
 const PATHS = {
-  demoPage: '/',
+  demoPage: () => '/',
+  note: (doc) => (doc?.slug?.current ? `/notes/${doc.slug.current}` : null),
 }
 
-// Document action that opens the published page on the public website. The
-// base URL is injected from sanity.config.js so the host lives in a single
-// variable, deliberately separate from PREVIEW_URL used by the Presentation
-// tool: "View live" shows what visitors see, not the draft preview.
+// Types that have a page of their own: these get the button
+export const PREVIEWABLE_TYPES = Object.keys(PATHS)
+
+// "View live" next to Publish: the page on the live website — the published
+// one; the draft is in the "Presentation" tab.
 export function createOpenPreviewAction(baseUrl) {
   // Strip trailing slashes so `origin + '/path'` never doubles up.
   const origin = baseUrl.replace(/\/+$/, '')
 
   function OpenPreviewAction(props) {
-    const path = PATHS[props.type] || null
+    // The published address: a slug changed in a draft is not live yet
+    const path = PATHS[props.type]?.(props.published)
     const href = path ? `${origin}${path}` : null
 
     return {
       label: 'View live',
       icon: LaunchIcon,
-      // No public URL for this type — keep the button visible but disabled
-      // so editors understand why nothing opens.
+      // No public page yet: visible but disabled, so it is clear why
       disabled: !href,
-      title: href ? `Open ${href}` : 'This document has no public URL',
+      title: href ? `Open ${href}` : 'The page appears once the document is published',
       onHandle: () => {
         if (href) window.open(href, '_blank', 'noopener,noreferrer')
         props.onComplete?.()

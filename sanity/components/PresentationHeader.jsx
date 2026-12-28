@@ -24,14 +24,38 @@ function toLivePath(preview) {
   return `${url.pathname}${search ? `?${search}` : ''}`
 }
 
-// Sanity's built-in open-in-new-tab button renders as `<a rel="opener"
-// target="_blank">` and always targets the preview origin (PREVIEW_URL),
-// which can't be repointed. Hide it so only "View live" (→ WEBSITE_URL)
-// remains. The selector is scoped to this header so it can't affect links
-// elsewhere in the Studio, and "View live" is a <button> (no rel/href), so
-// it's untouched.
-const HIDE_NATIVE_OPEN_CSS =
-  '[data-view-live-header] a[rel="opener"][target="_blank"]{display:none!important;}'
+// Styles for the whole "Presentation" tab. They live in a <style> inside the
+// toolbar, so they exist only while the tab is open. The selectors follow
+// Sanity's own markup (checked on v6.28): re-check on a major upgrade. When
+// they stop matching, the tab simply looks like Sanity's default again.
+//
+// 1. Sanity's own open-in-new-tab button (<a rel="opener" target="_blank">)
+//    always opens the preview address. Hidden together with the cell it sits
+//    in (the link alone would leave an empty box), so the only way out is
+//    "View live", which opens the published site.
+//
+// 2. The site is shown at 75% scale: the frame is laid out a third wider and
+//    taller than its place (100% / 0.75) and scaled back, so the site sees a
+//    wider window than the preview column really is and renders its desktop
+//    layout. Only the full-width frame: in the phone view Sanity gives it a
+//    fixed width, and it stays as it is. Absolute, because its parent centers
+//    it: a frame wider than the parent would be centered half out of view.
+const PREVIEW_CSS = `
+[data-view-live-header] span[data-ui="Card"]:has(> span a[rel="opener"][target="_blank"]) {
+  display: none !important;
+}
+iframe[style*="width: 100%"] {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: calc(100% / 0.75) !important;
+  height: calc(100% / 0.75) !important;
+  max-width: none !important;
+  max-height: none !important;
+  transform: scale(0.75) !important;
+  transform-origin: 0 0 !important;
+}
+`
 
 // Custom Presentation toolbar. Renders Sanity's default header (minus the
 // built-in open button, hidden via the CSS above) and appends a "View live"
@@ -50,7 +74,7 @@ export function createPresentationHeader(baseUrl) {
 
     return (
       <Flex align="center" flex={1} data-view-live-header="">
-        <style>{HIDE_NATIVE_OPEN_CSS}</style>
+        <style>{PREVIEW_CSS}</style>
         <Flex flex={1}>{props.renderDefault(props)}</Flex>
         <Button
           icon={LaunchIcon}

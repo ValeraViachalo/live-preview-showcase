@@ -8,4 +8,5 @@ export const structure = (S) =>
         .title('Demo Page')
         .id('demoPage')
         .child(S.document().schemaType('demoPage').documentId('demoPage')),
+      S.documentTypeListItem('note').title('Notes'),
     ])

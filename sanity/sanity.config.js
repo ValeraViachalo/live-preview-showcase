@@ -1,28 +1,26 @@
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
-import {presentationTool, defineLocations} from 'sanity/presentation'
 import {visionTool} from '@sanity/vision'
 import {schemaTypes, singletonTypes} from './schemaTypes'
 import {structure} from './structure'
-import {createOpenPreviewAction} from './actions/openPreview'
-import {createPresentationHeader} from './components/PresentationHeader'
+import {createOpenPreviewAction, PREVIEWABLE_TYPES} from './actions/openPreview'
+import {cropOnlyImageTool} from './plugins/cropOnlyImageTool'
+import {presentation} from './presentation'
 
-// URL the Presentation tool loads in its iframe for live editing. This is the
-// Next.js front-end (dev server by default); override for a deployed preview.
-const PREVIEW_URL = process.env.SANITY_STUDIO_PREVIEW_URL || 'http://localhost:3000'
+// The live website: where "View live" leads.
+const WEBSITE_URL =
+  process.env.SANITY_STUDIO_WEBSITE_URL || 'https://live-preview-showcase.vercel.app'
 
-// Public website opened by the "View live" button — the live/published site,
-// deliberately separate from PREVIEW_URL. In production these are two
-// deployments of the same codebase (see NEXT_PUBLIC_MODE in the front-end);
-// in the local demo both point at the same dev server, which shows published
-// content in a plain tab (DraftModeGuard exits draft mode outside the Studio).
-const WEBSITE_URL = process.env.SANITY_STUDIO_WEBSITE_URL || 'http://localhost:3000'
+// The site the "Presentation" tab shows. It is the same site: it serves drafts
+// only to the Studio. A Studio opened on localhost previews the local site, a
+// deployed Studio the live one; SANITY_STUDIO_PREVIEW_URL overrides both
+// (another port, a branch deploy).
+const isLocalStudio =
+  typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
+const PREVIEW_URL =
+  process.env.SANITY_STUDIO_PREVIEW_URL || (isLocalStudio ? 'http://localhost:3000' : WEBSITE_URL)
 
-// Document types that map to a public page, so they get the "View live"
-// button. Keep in sync with resolve.locations and actions/openPreview.js.
-const PREVIEWABLE_TYPES = ['demoPage']
-
-// Stable action instance (the host never changes at runtime).
+// One instance: Sanity tells actions apart by identity
 const openPreviewAction = createOpenPreviewAction(WEBSITE_URL)
 
 export default defineConfig({
@@ -35,36 +33,10 @@ export default defineConfig({
   plugins: [
     structureTool({structure}),
     visionTool(),
-    presentationTool({
-      previewUrl: {
-        initial: PREVIEW_URL,
-        // Endpoints on the FRONT-END that switch Next.js draft mode on/off.
-        // The Presentation tool calls "enable" (signed URL) when it opens the
-        // iframe, so the front-end starts serving draft content + stega.
-        previewMode: {
-          enable: '/api/draft-mode/enable',
-          disable: '/api/draft-mode/disable',
-        },
-        allowOrigins: ['http://localhost:*'],
-      },
-      resolve: {
-        // "Used on one page" link on the document → opens the page in the
-        // Presentation iframe. The demo has a single route, so the locations
-        // are static. (In Sanity v6 a resolver object requires `select`; a
-        // plain DocumentLocationsState is the way to declare fixed locations.)
-        locations: {
-          demoPage: defineLocations({
-            locations: [{title: 'Demo Page', href: '/'}],
-          }),
-        },
-      },
-      components: {
-        // Adds a "View live" button to the Presentation toolbar that opens
-        // WEBSITE_URL for the page being previewed (the built-in open button
-        // targets PREVIEW_URL and is hidden by the custom header).
-        unstable_header: {component: createPresentationHeader(WEBSITE_URL)},
-      },
-    }),
+    presentation({previewUrl: PREVIEW_URL, websiteUrl: WEBSITE_URL}),
+    // Hides the hotspot circle in the image editor — the site derives its
+    // crops from `crop` alone and never reads `hotspot`.
+    cropOnlyImageTool(),
   ],
 
   schema: {

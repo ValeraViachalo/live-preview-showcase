@@ -1,10 +1,10 @@
 import {defineType, defineField, defineArrayMember} from 'sanity'
+import {richTextField} from './richText'
 
 /**
- * The single page of the demo. One singleton document drives the whole
- * front-end page: title, subtitle, a rich-text block, a masonry gallery
- * and the footer — so every live-preview interaction can be tested from
- * one place.
+ * The home page of the demo, a singleton: title, subtitle, a rich-text block,
+ * a masonry gallery and the footer. The notes below the gallery are documents
+ * of their own (note.js).
  */
 export const demoPage = defineType({
   name: 'demoPage',
@@ -22,34 +22,7 @@ export const demoPage = defineType({
       title: 'Subtitle',
       type: 'string',
     }),
-    defineField({
-      name: 'text',
-      title: 'Text',
-      type: 'array',
-      of: [
-        defineArrayMember({
-          type: 'block',
-          styles: [{title: 'Normal', value: 'normal'}],
-          lists: [],
-          marks: {
-            decorators: [
-              {title: 'Bold', value: 'strong'},
-              {title: 'Italic', value: 'em'},
-            ],
-            annotations: [
-              {
-                name: 'link',
-                type: 'object',
-                title: 'Link',
-                fields: [
-                  defineField({name: 'href', title: 'URL', type: 'url'}),
-                ],
-              },
-            ],
-          },
-        }),
-      ],
-    }),
+    richTextField,
     defineField({
       name: 'gallery',
       title: 'Masonry gallery',
@@ -74,6 +47,12 @@ export const demoPage = defineType({
           },
         }),
       ],
+    }),
+    defineField({
+      name: 'notesTitle',
+      title: 'Notes heading',
+      description: 'Above the cards of all notes. Empty — “Notes”.',
+      type: 'string',
     }),
     defineField({
       name: 'footer',
