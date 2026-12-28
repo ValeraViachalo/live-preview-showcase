@@ -1,38 +1,21 @@
 import { defineLive } from "next-sanity/live";
-import { client } from "./client";
-import { isPreviewMode } from "./previewMode";
+import { client, readToken, studioUrl } from "./client";
+import { stegaFilter } from "./stegaFilter";
 
-const token = process.env.SANITY_API_READ_TOKEN;
-const studioUrl =
-  process.env.NEXT_PUBLIC_SANITY_STUDIO_URL || "http://localhost:3333";
-
-// Stega studioUrl must be set on the client passed to defineLive so that
-// liveFetch can enable stega overlays when draftMode is on.
+// The live preview read path: drafts, uncached, every text carrying an
+// invisible pointer to its field in the Studio (stega). Used only while Next's
+// draft mode is on (see sanityFetch.js).
+//
+// `stega.studioUrl` on the client is what lets `liveFetch` turn stega on.
 const liveClient = client.withConfig({
-  stega: { studioUrl },
+  stega: { studioUrl, filter: stegaFilter },
 });
 
 export const { sanityFetch: liveFetch, SanityLive } = defineLive({
   client: liveClient,
-  serverToken: token,
-  browserToken: token,
+  // Lets the server read drafts
+  serverToken: readToken,
+  // Handed to the browser only while draft mode is on, for the connection
+  // that streams draft edits
+  browserToken: readToken,
 });
-
-// Single entry point for page-level fetches.
-//
-// Preview deployment (NEXT_PUBLIC_MODE=preview-mode):
-//   liveFetch from defineLive — attaches Sanity sync tags so <SanityLive />
-//   can invalidate the right cache entries on live content events, and it
-//   switches to the drafts perspective + stega encoding automatically when
-//   Next.js draft mode is enabled.
-//
-// Production deployment (any other mode):
-//   plain published, CDN-backed read with time+tag revalidation. No preview
-//   machinery in the response at all.
-export async function sanityFetch({ query, params = {}, tags = [] }) {
-  if (isPreviewMode()) {
-    const { data } = await liveFetch({ query, params, tags });
-    return data;
-  }
-  return client.fetch(query, params, { next: { revalidate: 60, tags } });
-}

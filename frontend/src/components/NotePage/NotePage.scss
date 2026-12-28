@@ -1,0 +1,39 @@
+.note-page {
+  padding-bottom: EM(60);
+
+  &__title {
+    margin-top: EM(30);
+    font-family: var(--font-gt-alpina-condensed), serif;
+    font-size: EM(64);
+    font-weight: 400;
+    line-height: 100%;
+
+    @include mq() {
+      font-size: EM(48);
+    }
+  }
+
+  &__summary {
+    margin-top: EM(10);
+    color: $g-70;
+  }
+
+  &__cover {
+    position: relative;
+    margin-top: EM(40);
+    max-width: EM(720);
+
+    img {
+      object-fit: cover;
+    }
+  }
+
+  &__text {
+    margin-top: EM(40);
+    max-width: EM(720);
+
+    p + p {
+      margin-top: EM(16);
+    }
+  }
+}

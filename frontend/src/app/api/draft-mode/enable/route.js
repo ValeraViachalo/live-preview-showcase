@@ -1,20 +1,13 @@
 import { defineEnableDraftMode } from "next-sanity/draft-mode";
-import { NextResponse } from "next/server";
-import { draftClient } from "@/lib/sanity/client";
-import { isPreviewMode } from "@/lib/sanity/previewMode";
+import { client, readToken } from "@/lib/sanity/client";
 
-// The Presentation tool opens this URL (signed with a secret it exchanges
-// with the Sanity API) before loading the site in its iframe. next-sanity
-// verifies the signature with the token on the client, then enables Next.js
-// draft mode by setting the draft-mode cookie.
-const { GET: enableDraftMode } = defineEnableDraftMode({
-  client: draftClient,
+// Turns draft mode on for the browser that asks — the site then shows drafts
+// with click-to-edit texts.
+//
+// Only the Studio's Presentation tool can do it: the request carries a
+// short-lived secret the Studio registered in Sanity, and it is checked
+// against Sanity itself with the site's token. Anyone else gets a 401, so the
+// same domain safely serves both visitors and editors.
+export const { GET } = defineEnableDraftMode({
+  client: client.withConfig({ token: readToken, useCdn: false }),
 });
-
-export async function GET(request) {
-  // On a non-preview deployment this endpoint does not exist.
-  if (!isPreviewMode()) {
-    return new NextResponse("Not found", { status: 404 });
-  }
-  return enableDraftMode(request);
-}

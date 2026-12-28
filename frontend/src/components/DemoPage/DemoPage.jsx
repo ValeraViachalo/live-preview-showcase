@@ -1,29 +1,14 @@
 "use client";
 import React, { useEffect, useRef } from "react";
 import Image from "next/image";
-import { PortableText } from "@portabletext/react";
+import Link from "next/link";
+import { stegaClean } from "next-sanity";
 
+import RichText from "@/components/RichText/RichText";
 import { initMasonryGrid } from "@/lib/masonry";
+import { editAttribute } from "@/lib/sanity/editProjection";
 
 import "./DemoPage.scss";
-
-const portableTextComponents = {
-  marks: {
-    link: ({ value, children }) => {
-      const href = value?.href || "";
-      const isExternal = /^https?:\/\//.test(href);
-      return (
-        <a
-          href={href}
-          target={isExternal ? "_blank" : undefined}
-          rel={isExternal ? "noopener noreferrer" : undefined}
-        >
-          {children}
-        </a>
-      );
-    },
-  },
-};
 
 const GalleryItem = ({ item }) => (
   <div className="demo-gallery__item">
@@ -31,10 +16,13 @@ const GalleryItem = ({ item }) => (
       <span
         className="demo-gallery__image"
         style={{ aspectRatio: `${item.image.width} / ${item.image.height}` }}
+        {...editAttribute(item.imageEdit)}
       >
         <Image
           src={item.image.url}
-          alt={item?.name || ""}
+          // Clean: a pointer in the alt would make a click on the photo open
+          // the name instead of the image
+          alt={stegaClean(item?.name) || ""}
           fill
           sizes="(max-width: 766px) 100vw, 33vw"
           placeholder={item.image.placeholder ? "blur" : undefined}
@@ -49,8 +37,28 @@ const GalleryItem = ({ item }) => (
   </div>
 );
 
+const NoteCard = ({ note }) => (
+  <Link href={`/notes/${note.slug}`} className="demo-notes__card">
+    {note.cover?.url && (
+      <span className="demo-notes__cover">
+        <Image
+          src={note.cover.url}
+          alt=""
+          fill
+          sizes="(max-width: 766px) 100vw, 33vw"
+          placeholder={note.cover.placeholder ? "blur" : undefined}
+          blurDataURL={note.cover.placeholder || undefined}
+        />
+      </span>
+    )}
+    <h3 className="demo-notes__title">{note.title}</h3>
+    {note.summary && <p className="shadow">{note.summary}</p>}
+  </Link>
+);
+
 export default function DemoPage({ data }) {
   const gallery = (data?.gallery || []).filter(Boolean);
+  const notes = (data?.notes || []).filter(Boolean);
   const footer = data?.footer;
   const gridRef = useRef(null);
 
@@ -75,10 +83,7 @@ export default function DemoPage({ data }) {
 
         {data?.text && (
           <div className="demo-page__text text-block">
-            <PortableText
-              value={data.text}
-              components={portableTextComponents}
-            />
+            <RichText value={data.text} />
           </div>
         )}
 
@@ -87,6 +92,17 @@ export default function DemoPage({ data }) {
             <div ref={gridRef} className="demo-gallery">
               {gallery.map((item) => (
                 <GalleryItem key={item._key} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {notes.length > 0 && (
+          <section className="demo-page__section">
+            <h2>{data.notesTitle}</h2>
+            <div className="demo-notes">
+              {notes.map((note) => (
+                <NoteCard key={note._id} note={note} />
               ))}
             </div>
           </section>

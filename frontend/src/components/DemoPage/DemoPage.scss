@@ -73,6 +73,37 @@
   }
 }
 
+.demo-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px 20px;
+  margin-top: EM(20);
+
+  @include mq() {
+    grid-template-columns: 1fr;
+  }
+
+  &__cover {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+
+    img {
+      object-fit: cover;
+    }
+  }
+
+  &__title {
+    margin-top: EM(16);
+    font-weight: 400;
+
+    .demo-notes__card:hover & {
+      text-decoration: underline;
+    }
+  }
+}
+
 .demo-footer {
   display: flex;
   align-items: center;

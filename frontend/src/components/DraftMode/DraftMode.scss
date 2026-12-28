@@ -1,0 +1,30 @@
+// The click-to-edit switch of the live preview (EditToggle.jsx): green while
+// the texts open their fields, grey while the site is used as it is. Fixed px
+// on purpose: it is editor chrome and must not scale with the design.
+.draft-badge {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10000;
+
+  padding: 6px 10px;
+
+  font-family: monospace;
+  font-size: 14px;
+  line-height: 1;
+  color: #000;
+
+  background: #7cf29c;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &[aria-pressed="false"] {
+    background: #d9d9d9;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 2px;
+  }
+}

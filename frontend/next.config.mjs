@@ -8,10 +8,9 @@ const nextConfig = {
   // Allow the LAN IP so the demo can be opened from other devices in dev.
   allowedDevOrigins: ["192.168.0.186"],
   images: {
-    remotePatterns: [
-      // Sanity's image CDN — every image asset URL points here.
-      { protocol: "https", hostname: "cdn.sanity.io" },
-    ],
+    // Resized by Sanity's image CDN, not by the host. See the loader.
+    loader: "custom",
+    loaderFile: "./src/lib/sanity/imageLoader.js",
   },
   sassOptions: {
     // Resolve bare @use paths (e.g. "styles/utils") from /src.
