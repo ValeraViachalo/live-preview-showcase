@@ -118,6 +118,7 @@ enable draft mode on your site without Studio access.
 
 ```js
 // app/api/draft-mode/enable/route.js
+import { cookies, draftMode } from "next/headers";
 import { defineEnableDraftMode } from "next-sanity/draft-mode";
 import { client, readToken } from "@/lib/sanity/client";
 
@@ -128,14 +129,39 @@ import { client, readToken } from "@/lib/sanity/client";
 // short-lived secret the Studio registered in Sanity, and it is checked
 // against Sanity itself with the site's token. Anyone else gets a 401, so the
 // same domain safely serves both visitors and editors.
-export const { GET } = defineEnableDraftMode({
+const { GET: enableDraftMode } = defineEnableDraftMode({
   client: client.withConfig({ token: readToken, useCdn: false }),
 });
+
+// The deployed Studio shows the site in a frame on another domain, which makes
+// the draft-mode cookie a third-party one. Safari drops those unless they are
+// `Partitioned` (kept for this site inside this Studio only; Safari 26.2+), and
+// next-sanity does not set that, so the cookie is written again with it.
+// Without the cookie the frame shows the published page and the Studio reports
+// "Unable to connect to visual editing".
+export async function GET(request) {
+  try {
+    return await enableDraftMode(request);
+  } finally {
+    // `finally`, because success ends in a thrown redirect
+    if (process.env.NODE_ENV === "production" && (await draftMode()).isEnabled) {
+      const jar = await cookies();
+      jar.set({
+        name: "__prerender_bypass",
+        value: jar.get("__prerender_bypass")?.value,
+        httpOnly: true,
+        path: "/",
+        secure: true,
+        sameSite: "none",
+        partitioned: true,
+      });
+    }
+  }
+}
 ```
 
 ```js
 // app/api/draft-mode/disable/route.js
-import { draftMode } from "next/headers";
 import { NextResponse } from "next/server";
 
 // `redirect` resolved against this site; anything that ends up on another
@@ -152,9 +178,25 @@ function safeTarget(request) {
 }
 
 // Leaves draft mode and goes back to the published page.
+//
+// A `Partitioned` cookie (see ../enable) and a plain one of the same name are
+// two different cookies, and each is removed only by its own kind of header.
+// Next's `draftMode().disable()` removes just the plain one, and its cookie API
+// sends one header per name, so both are written by hand.
 export async function GET(request) {
-  (await draftMode()).disable();
-  return NextResponse.redirect(safeTarget(request));
+  const response = NextResponse.redirect(safeTarget(request));
+  const expired =
+    "__prerender_bypass=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly";
+  if (process.env.NODE_ENV === "production") {
+    response.headers.append("Set-Cookie", `${expired}; Secure; SameSite=None`);
+    response.headers.append(
+      "Set-Cookie",
+      `${expired}; Secure; SameSite=None; Partitioned`,
+    );
+  } else {
+    response.headers.append("Set-Cookie", `${expired}; SameSite=Lax`);
+  }
+  return response;
 }
 ```
 
@@ -663,7 +705,7 @@ hotspot circle in the Studio's image editor.
 |---|---|
 | 401 / "Invalid secret" in the preview | The site has no `SANITY_API_READ_TOKEN`, or it belongs to another project |
 | "Blocked preview URL … origin is not allowed" | Origin missing from `allowOrigins` (top-level option of `presentationTool`) |
-| No overlays and no badge | The draft-mode cookie was not set: the browser blocks third-party cookies for the site |
+| No overlays and no badge | The draft-mode cookie was not set: the browser blocks third-party cookies for the site. The enable route marks it `Partitioned` for this reason; Safari needs 26.2 or newer |
 | The preview hangs on "Connecting" | A different site runs on that port |
 | Overlays, but edits don't appear live | The fetch bypasses `sanityFetch` |
 | A text is not clickable | It is assembled in GROQ (concatenation, a literal), or its key is in `NOT_TEXT` |

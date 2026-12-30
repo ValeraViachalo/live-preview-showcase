@@ -18,7 +18,7 @@ const WEBSITE_URL =
 const isLocalStudio =
   typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
 const PREVIEW_URL =
-  process.env.SANITY_STUDIO_PREVIEW_URL || (isLocalStudio ? 'http://localhost:3000' : WEBSITE_URL)
+  process.env.SANITY_STUDIO_PREVIEW_URL || (isLocalStudio ? 'http://localhost:3003' : WEBSITE_URL)
 
 // One instance: Sanity tells actions apart by identity
 const openPreviewAction = createOpenPreviewAction(WEBSITE_URL)
